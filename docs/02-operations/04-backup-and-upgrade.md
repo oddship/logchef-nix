@@ -155,6 +155,32 @@ notification delivery, reports, provisioning, and token access after startup.
 Package and fresh-database VM checks do not establish that a production
 database upgrade or existing integrations will succeed.
 
+## Upgrading from v2.8.2 to v2.8.3
+
+There are no additional database migrations from v2.8.2. If upgrading from
+before v2.8.0, follow the downtime and backup plan above first.
+
+Review these integration and permission changes before deployment:
+
+- Alert test and backtest endpoints now require `alerts:read` instead of
+  `alerts:write`. A token with only the write scope can no longer call them;
+  update the token's scopes for integrations using these endpoints.
+- MCP `get_alert_history` returns an object containing `alert` and `history`
+  instead of a bare list. Update clients expecting the earlier response shape.
+- Collection owners can invite members without global admin rights and change
+  member roles. Review whether that delegated permission fits your deployment.
+- OAuth clients can request `destinations:read` and `dashboards:read`. Existing
+  OAuth, CLI, or MCP connections must sign in again to acquire these scopes.
+  Access still follows the caller's permissions; an admin's OAuth token does
+  not bypass dashboard team and source access.
+
+Read the [complete upstream v2.8.3 changelog](https://github.com/mr-karan/logchef/blob/v2.8.3/CHANGELOG.md#283---2026-11-26)
+for query behavior, diagnostics, and CLI changes. This flake packages the
+server, so update a separately installed CLI through its own release process.
+After deployment, exercise affected alert calls, MCP history reads, collection
+membership management, and OAuth connections. Package and VM checks do not
+validate custom integrations or production access policies.
+
 ## Restore
 
 First roll the NixOS configuration and its flake lock back to the version that

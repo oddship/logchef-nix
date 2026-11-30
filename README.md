@@ -30,6 +30,10 @@ The v2.8 upgrade requires downtime and a metadata backup; a rolling upgrade
 is not supported. These notes describe upgrade requirements, not whether an
 update has been merged or a flake release has been published.
 
+For v2.8.2 to v2.8.3, review the
+[API, scope, and permission changes](./docs/02-operations/04-backup-and-upgrade.md#upgrading-from-v282-to-v283).
+This patch adds no database migrations, but custom integrations may need changes.
+
 The longer-form documentation lives in [`docs/`](./docs/). It is written for
 [Moat](https://github.com/oddship/moat), a lightweight Markdown-to-static-site
 generator with a built-in layout and search. Build it locally with:
