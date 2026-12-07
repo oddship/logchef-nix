@@ -312,6 +312,11 @@ release-check status on that commit. It does not merge or deploy automatically;
 review upstream release notes, migrations, and the generated diff before
 merging.
 
+When an open update PR for the latest version is a draft, the updater leaves
+its branch untouched so reviewed changes and upgrade notes survive while a
+maintainer decision is pending. Mark the PR ready or close it to allow an
+automatic refresh. A newer upstream version is checked separately.
+
 The repository's [maintenance agent skill](./.agents/skills/maintain-logchef-nix/SKILL.md)
 defines release review, CI repair, validation, PR handling, and publication
 steps. Invoke it as `$maintain-logchef-nix` in an agent that discovers repository
