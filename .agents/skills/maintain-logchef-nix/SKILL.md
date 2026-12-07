@@ -45,9 +45,10 @@ embedded, and meaningful tests enabled. The shutdown goroutine-count test
 runs in a separate Go process intentionally; preserve its coverage when
 changing test execution.
 
-The updater recreates its versioned branch from the triggering revision and
-force-pushes it with a lease. Manual fixes on an open automation branch can
-therefore be overwritten on a later run. Check branch history before editing;
+The updater preserves a matching open draft PR while it awaits a maintainer
+decision. Non-draft versioned branches are recreated from the triggering
+revision and force-pushed with a lease, so manual fixes on those branches can
+be overwritten on a later run. Check branch history before editing;
 keep work on a separate maintenance branch when it must survive regeneration,
 and incorporate prerequisite fixes into the base before rerunning the updater.
 
