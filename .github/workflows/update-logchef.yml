@@ -86,6 +86,16 @@ jobs:
             status_message="Updating Logchef $current_version -> $latest_version."
           fi
 
+          if [[ "$needs_update" == "true" ]]; then
+            # A draft can contain reviewed fixes and upgrade notes. Preserve
+            # its branch until the maintainer marks it ready or closes it.
+            update_held="$(python3 scripts/update-held.py "$latest_version" "$GITHUB_REPOSITORY")"
+            if [[ "$update_held" == "true" ]]; then
+              needs_update=false
+              status_message="Update to $latest_tag is held in a draft PR; preserving its branch."
+            fi
+          fi
+
           {
             echo "tag=$latest_tag"
             echo "version=$latest_version"
