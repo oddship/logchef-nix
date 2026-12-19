@@ -14,7 +14,7 @@ nix build .#logchef
 ./result/bin/logchef --help
 ```
 
-The package is built from Logchef v2.8.2. The Vite frontend is compiled from the upstream lockfile and embedded in a statically linked Go server. There is no OCI image or runtime container dependency.
+The package installs the upstream Logchef v2.8.2. Each Linux release archive is hash-pinned in `release.json`. The server includes its embedded UI; no build toolchain, OCI image or runtime container is needed.
 
 The flake publishes `packages.default` and `packages.logchef` for `x86_64-linux` and `aarch64-linux`.
 
@@ -99,7 +99,7 @@ present.
 
 ## Local development
 
-The dev shell includes Bun, the package's selected Go compiler, Python, `nix-update`, `nixfmt-tree`, and `just`:
+The dev shell includes Python, `nixfmt-tree`, and Go for building the Moat documentation site (not Logchef):
 
 ```console
 nix develop

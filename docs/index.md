@@ -7,7 +7,7 @@ description: Native Nix packaging, a hardened NixOS module, and operations guida
 
 Native Nix packaging and a hardened NixOS service for [Logchef](https://github.com/mr-karan/logchef).
 
-This project builds Logchef from its tagged source release, exposes it as a Nix package, and provides a service module with persistent SQLite state. Configuration that belongs in the Nix store is declarative; credentials stay in runtime files or systemd credentials.
+This project installs Logchef from its hash-pinned upstream Linux release binaries, exposes it as a Nix package, and provides a service module with persistent SQLite state. Configuration that belongs in the Nix store is declarative; credentials stay in runtime files or systemd credentials.
 
 ## Start here
 

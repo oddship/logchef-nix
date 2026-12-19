@@ -4,11 +4,11 @@ A native Nix package and hardened NixOS service for
 [Logchef](https://github.com/mr-karan/logchef). It runs the upstream server
 directly; Docker, Podman, OCI images, and container runtimes are not involved.
 
-The flake pins Logchef **v2.8.2** and a NixOS 26.05 Nixpkgs revision. The build
-uses the upstream `bun.lock` to compile the Vite UI, embeds that UI in the Go
-server, and uses the upstream `go.sum` for Go dependencies. The source and both
-dependency trees have fixed hashes, so a build does not depend on a mutable
-package registry.
+The flake pins Logchef **v2.8.2** and a NixOS 26.05 Nixpkgs revision. It installs
+the official upstream Linux release binary (with its embedded UI), using a
+separate fixed SHA-256 hash for each supported architecture in `release.json`.
+No frontend or backend compilation is required. The upstream build and its
+release process are trusted; Nix verifies the pinned archive contents.
 
 ## Upgrades and compatibility
 
@@ -276,26 +276,26 @@ nix fmt
 
 The VM smoke test boots NixOS, generates its secret at runtime, starts the
 hardened service, fetches the embedded UI, verifies persistent SQLite state,
-and checks key systemd sandbox properties. ClickHouse and ZITADEL are not part
+checks key systemd sandbox properties, and restarts the service to verify persistence. ClickHouse and ZITADEL are not part
 of that test: they are independent integrations and are not needed for Logchef
 to boot.
 
 ## Updating
 
 1. Review the newest non-prerelease server release and its changelog.
-2. Run `./update.sh`. It refreshes the release source, Go vendor hash, and the
-   fixed-output Bun dependency tree.
-3. Review the automatically selected compiler in `go-toolchain.nix`, any nixpkgs lock update, and
-   changes to configuration, provisioning, migrations, and the release build.
+2. Run `./update.sh`. It refreshes the release version and both Linux archive
+   hashes from GitHub release asset metadata.
+3. Review the pinned assets, upstream source tag and release build, configuration,
+   provisioning and migrations.
 4. Run `nix flake check -L` on x86_64 Linux. Build
    `.#packages.aarch64-linux.logchef` on native aarch64 Linux or with a remote
    builder as well.
 5. Back up SQLite before deploying a release that may contain migrations.
 
-The source build is intentional. An upstream binary would also be a valid Nix
-package when its release asset, platform, and hash are pinned, but it should be
-an explicit fallback if the source build stops being feasible—not a shortcut
-around a failing or incomplete update.
+The package is intentionally binary-only. Application unit tests belong to
+upstream; our checks validate the released executable and NixOS integration.
+The package performs a native ELF and command-line smoke check and the VM
+runs that same executable. This is not an independent source build.
 
 ## Automated updates
 
@@ -304,9 +304,10 @@ release once a day and can also be started with **Run workflow**. Because the
 upstream repository also publishes CLI releases, the workflow lists releases
 and selects an exact `vX.Y.Z` server tag instead of using GitHub's generic
 `releases/latest` endpoint. When the upstream tag is newer, it runs `update.sh`,
-refreshes the source and dependency hashes plus the documented Logchef version,
+refreshes the platform-specific binary hashes plus the documented Logchef version,
 and checks the rendered documentation, formatting, every supported-system
-evaluation, package and module builds, the NixOS VM, and GitHub Actions syntax.
+evaluation, x86_64 package and module builds, the NixOS VM, and GitHub Actions syntax.
+Native aarch64 checks must also pass before merging.
 It then opens a branch and pull request and publishes the successful
 release-check status on that commit. It does not merge or deploy automatically;
 review upstream release notes, migrations, and the generated diff before
