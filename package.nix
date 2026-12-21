@@ -40,7 +40,9 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   installCheckPhase = ''
     runHook preInstallCheck
     # Verify the installed artifact is native and has no ELF interpreter.
-    LC_ALL=C readelf -h "$out/bin/logchef" | grep -F ${lib.escapeShellArg (if arch == "amd64" then "Advanced Micro Devices X86-64" else "AArch64")}
+    LC_ALL=C readelf -h "$out/bin/logchef" | grep -F ${
+      lib.escapeShellArg (if arch == "amd64" then "Advanced Micro Devices X86-64" else "AArch64")
+    }
     if readelf -l "$out/bin/logchef" | grep -F INTERP; then
       echo "Unexpected dynamic ELF interpreter" >&2
       exit 1
