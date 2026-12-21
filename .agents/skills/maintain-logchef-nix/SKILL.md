@@ -35,15 +35,16 @@ changes, configuration, and provisioning. Use these repository references:
 - `docs/02-operations/04-backup-and-upgrade.md` for consumer guidance and rollback.
 - `.github/workflows/checks.yml` for the authoritative required CI commands.
 
-Use `./update.sh [VERSION]` when pins need changing. It selects a compatible
-stable Go compiler, updates hashes, and synchronizes version references.
-Review the downloaded source and lockfiles, not just the generated hashes.
+Use `./update.sh [VERSION]` when pins need changing. It validates both upstream
+Linux release assets and their SHA-256 digests, then synchronizes version
+references. Review the release metadata, published checksums, tagged source
+and upstream release workflow. Do not silently accept changed digests.
 
-Diagnose CI failures from their logs before changing code. Keep source and
-dependency hashes fixed, runtime secrets out of the Nix store, the frontend
-embedded, and meaningful tests enabled. The shutdown goroutine-count test
-runs in a separate Go process intentionally; preserve its coverage when
-changing test execution.
+Diagnose CI failures from their logs before changing code. Keep the binary
+archive hashes fixed, runtime secrets out of the Nix store, and the package
+and NixOS integration checks enabled. Upstream compiles the server and runs
+application tests; our checks exercise the released binary, including its
+embedded UI, service restart, persistence and hardening.
 
 The updater preserves a matching open draft PR while it awaits a maintainer
 decision. Non-draft versioned branches are recreated from the triggering

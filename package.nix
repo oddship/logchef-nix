@@ -1,137 +1,58 @@
 {
   lib,
-  stdenv,
   stdenvNoCC,
-  buildGoModule,
-  bun,
-  nodejs,
-  gitMinimal,
-  fetchFromGitHub,
-  writableTmpDirAsHomeHook,
+  fetchurl,
+  binutils,
 }:
 
 let
-  version = "2.8.2";
-
-  src = fetchFromGitHub {
-    owner = "mr-karan";
-    repo = "logchef";
-    tag = "v${version}";
-    hash = "sha256-uUqU2sELUoArRKCMUQRa/YrGVuizvocyANH8GR6OiT4=";
+  release = lib.importJSON ./release.json;
+  arches = {
+    x86_64-linux = "amd64";
+    aarch64-linux = "arm64";
   };
-
-  nodeModules = stdenvNoCC.mkDerivation {
-    pname = "logchef-frontend-node-modules";
-    inherit src version;
-
-    nativeBuildInputs = [
-      bun
-      writableTmpDirAsHomeHook
-    ];
-
-    impureEnvVars = lib.fetchers.proxyImpureEnvVars ++ [
-      "GIT_PROXY_COMMAND"
-      "SOCKS_SERVER"
-    ];
-
-    dontConfigure = true;
-    dontFixup = true;
-
-    buildPhase = ''
-      runHook preBuild
-
-      cd frontend
-      export BUN_INSTALL_CACHE_DIR="$(mktemp -d)"
-      bun install \
-        --backend=copyfile \
-        --cpu="*" \
-        --os="*" \
-        --frozen-lockfile \
-        --ignore-scripts \
-        --no-progress
-
-      runHook postBuild
-    '';
-
-    installPhase = ''
-      runHook preInstall
-
-      mkdir -p "$out"
-      cp -R node_modules "$out/"
-
-      runHook postInstall
-    '';
-
-    outputHash = "sha256-kk2IwC1qyQpHjqrfAL1LAkkEU+gypLKP2sSHUgDz1wI=";
-    outputHashMode = "recursive";
-  };
+  arch = arches.${stdenvNoCC.hostPlatform.system};
 in
-buildGoModule (finalAttrs: {
+stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "logchef";
-  inherit src version;
+  inherit (release) version;
 
-  vendorHash = "sha256-nwrcnr/nEYeg69UfoWli9oh26MTV1P8RXGfETfs1pB4=";
-
-  env.CGO_ENABLED = 0;
-
-  nativeBuildInputs = [
-    bun
-    nodejs
-    writableTmpDirAsHomeHook
-  ];
-
-  subPackages = [ "cmd/server" ];
-
-  ldflags = [
-    "-s"
-    "-w"
-    "-X main.buildString=v${finalAttrs.version}"
-    "-X main.versionString=v${finalAttrs.version}"
-  ];
-
-  preBuild = ''
-    cp -R ${nodeModules}/node_modules frontend/node_modules
-    chmod -R u+w frontend/node_modules
-    patchShebangs frontend/node_modules
-    (cd frontend && bun ./node_modules/vite/bin/vite.js build)
-  '';
-
-  overrideModAttrs = _final: _previous: {
-    preBuild = "";
+  src = fetchurl {
+    url = "https://github.com/mr-karan/logchef/releases/download/v${finalAttrs.version}/logchef_${finalAttrs.version}_linux_${arch}.tar.gz";
+    sha256 = release.hashes.${arch};
   };
 
-  nativeCheckInputs = [ gitMinimal ];
+  sourceRoot = ".";
+  dontConfigure = true;
+  dontBuild = true;
+  dontStrip = true;
+  dontPatchELF = true;
 
-  doCheck = true;
-
-  checkPhase = ''
-    runHook preCheck
-
-    # GitHub source archives have no Git index. Track only the pinned archive's
-    # files so upstream repository hygiene tests cover source, not build output.
-    git init --quiet
-    git --work-tree="${src}" add --force .
-    # The temporary index has no release commit; version ldflags above own it.
-    export GOFLAGS="$GOFLAGS -buildvcs=false"
-
-    # Vitest's jsdom workers require Node's EventTarget implementation.
-    (cd frontend && node ./node_modules/vitest/vitest.mjs run)
-    # The shutdown leak test counts process-wide goroutines. Run it in a fresh
-    # process so asynchronous work from earlier server tests cannot affect it.
-    go test ./... -skip '^TestServerShutdownLeavesNoMaintenanceGoroutines$'
-    go test ./internal/server -run '^TestServerShutdownLeavesNoMaintenanceGoroutines$' -count=1
-
-    runHook postCheck
+  installPhase = ''
+    runHook preInstall
+    install -Dm755 logchef "$out/bin/logchef"
+    install -Dm644 LICENSE "$out/share/licenses/logchef/LICENSE"
+    runHook postInstall
   '';
 
-  postInstall = ''
-    mv "$out/bin/server" "$out/bin/logchef"
+  nativeInstallCheckInputs = [ binutils ];
+  doInstallCheck = true;
+  installCheckPhase = ''
+    runHook preInstallCheck
+    # Verify the installed artifact is native and has no ELF interpreter.
+    LC_ALL=C readelf -h "$out/bin/logchef" | grep -F ${
+      lib.escapeShellArg (if arch == "amd64" then "Advanced Micro Devices X86-64" else "AArch64")
+    }
+    if readelf -l "$out/bin/logchef" | grep -F INTERP; then
+      echo "Unexpected dynamic ELF interpreter" >&2
+      exit 1
+    fi
+    "$out/bin/logchef" --help 2>&1 | grep -q -- "-config"
+    cmp logchef "$out/bin/logchef"
+    runHook postInstallCheck
   '';
 
-  passthru = {
-    inherit nodeModules;
-    updateScript = ./update.sh;
-  };
+  passthru.updateScript = ./update.sh;
 
   meta = {
     description = "Self-hosted log analytics and log explorer for ClickHouse and VictoriaLogs";
@@ -139,7 +60,7 @@ buildGoModule (finalAttrs: {
     changelog = "https://github.com/mr-karan/logchef/releases/tag/v${finalAttrs.version}";
     license = lib.licenses.agpl3Only;
     mainProgram = "logchef";
-    sourceProvenance = [ lib.sourceTypes.fromSource ];
+    sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
     platforms = [
       "x86_64-linux"
       "aarch64-linux"

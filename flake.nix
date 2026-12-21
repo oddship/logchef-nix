@@ -11,7 +11,6 @@
         "aarch64-linux"
       ];
       forAllSystems = nixpkgs.lib.genAttrs systems;
-      goToolchain = import ./go-toolchain.nix;
     in
     {
       packages = forAllSystems (
@@ -21,9 +20,7 @@
         in
         {
           default = self.packages.${system}.logchef;
-          logchef = pkgs.callPackage ./package.nix {
-            buildGoModule = pkgs.buildGoModule.override { go = pkgs.${goToolchain}; };
-          };
+          logchef = pkgs.callPackage ./package.nix { };
         }
       );
 
@@ -61,11 +58,8 @@
         {
           default = pkgs.mkShellNoCC {
             packages = with pkgs; [
-              bun
-              pkgs.${goToolchain}
+              go # Documentation builder (Moat)
               python3
-              just
-              nix-update
               nixfmt-tree
             ];
           };

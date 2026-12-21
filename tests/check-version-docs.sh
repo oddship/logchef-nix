@@ -2,9 +2,9 @@
 
 set -euo pipefail
 
-version="$(sed -nE 's/^[[:space:]]*version = "([^"]+)";/\1/p' package.nix | head -n1)"
+version="$(python3 -c 'import json; print(json.load(open("release.json"))["version"])')"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "could not read a stable Logchef version from package.nix" >&2
+  echo "could not read a stable Logchef version from release.json" >&2
   exit 1
 fi
 
@@ -13,7 +13,7 @@ if ! grep -Fq "The flake pins Logchef **v${version}**" README.md; then
   exit 1
 fi
 
-if ! grep -Fq "The package is built from Logchef v${version}." docs/01-getting-started/01-install.md; then
+if ! grep -Fq "The package installs the upstream Logchef v${version}." docs/01-getting-started/01-install.md; then
   echo "installation docs do not identify Logchef v${version} as the packaged release" >&2
   exit 1
 fi
