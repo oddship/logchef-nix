@@ -155,6 +155,82 @@ notification delivery, reports, provisioning, and token access after startup.
 Package and fresh-database VM checks do not establish that a production
 database upgrade or existing integrations will succeed.
 
+## Upgrading from v2.8.2 to v2.8.3
+
+There are no additional database migrations from v2.8.2. If upgrading from
+before v2.8.0, follow the downtime and backup plan above first.
+
+Review these integration and permission changes before deployment:
+
+- Alert test and backtest endpoints now require `alerts:read` instead of
+  `alerts:write`. A token with only the write scope can no longer call them;
+  update the token's scopes for integrations using these endpoints.
+- MCP `get_alert_history` returns an object containing `alert` and `history`
+  instead of a bare list. Update clients expecting the earlier response shape.
+- Collection owners can invite members without global admin rights and change
+  member roles. Review whether that delegated permission fits your deployment.
+- OAuth clients can request `destinations:read` and `dashboards:read`. Existing
+  OAuth, CLI, or MCP connections must sign in again to acquire these scopes.
+  Access still follows the caller's permissions; an admin's OAuth token does
+  not bypass dashboard team and source access.
+
+Read the [complete upstream v2.8.3 changelog](https://github.com/mr-karan/logchef/blob/v2.8.3/CHANGELOG.md#283---2026-11-26)
+for query behavior, diagnostics, and CLI changes. This flake packages the
+server, so update a separately installed CLI through its own release process.
+After deployment, exercise affected alert calls, MCP history reads, collection
+membership management, and OAuth connections. Package and VM checks do not
+validate custom integrations or production access policies.
+
+## Upgrading from v2.8.x to v2.9.0
+
+Take a consistent metadata backup before deployment. From v2.8.2 or v2.8.3,
+startup applies SQLite migrations 000060 through 000062 or Postgres 000034
+through 000036. They update the default AI model, allow Alertmanager
+destinations, and add OAuth write grants. Earlier versions also need the
+migration plans above. Keep the old binary, configuration lock, and matching
+pre-upgrade database backup together for rollback.
+
+Review these changes before updating the flake input:
+
+- Account, token, service-account and system-settings writes require a browser
+  session. Bearer tokens, including wildcard tokens, receive `session_required`.
+  Move affected automation to the web UI; do not emulate browser sessions in
+  scripts. New tokens cannot request `tokens:write`, `users:write`, or
+  `settings:write`. Existing tokens retain other permissions and scoped reads.
+- Session-only writes require a matching browser Origin and JSON content type.
+  Review `server.public_url` behind a proxy that rewrites Host and
+  `server.browser_url` when the browser uses a different origin.
+- Only collection owners and editors can change shared collections. Members
+  can still read and run queries. Review roles and integrations, including
+  the v2.8.3 scope and MCP response changes above when upgrading directly.
+- Access and configuration writes now commit with audit events. Audit storage
+  failures roll changes back with HTTP 503 and can prevent provisioning or
+  admin setup at startup. Restore audit storage before retrying. Source updates
+  can also return HTTP 409 after a concurrent edit; reload before retrying.
+- Postgres metadata databases must use UTF-8. Check `SHOW server_encoding`
+  before upgrading a separately managed Postgres deployment.
+- The AI model migration changes an exact stored `gpt-4o` with an OpenAI base
+  URL (or a stored blank base URL) to `gpt-6-luna`. Custom endpoints and model variants keep
+  their values. Review file, environment, stored `ai.model`, and
+  `ai.ask_chef_model` settings separately, plus `ai.reasoning_effort` for other
+  reasoning models. Upstream reports the OpenAI `gpt-4o` API shutdown date as
+  14 January 2027.
+- OAuth CLI alert writes require an explicit temporary grant on the consent
+  screen. Grants default to 24 hours and can be revoked in Connected Apps.
+  Review `auth.oauth.allow_writes`, stored `oauth.writes_enabled`, and
+  `oauth.allow_dcr_writes` (false by default). MCP tools remain read-only.
+- Stable builds check `https://updates.logchef.app/v1/latest.json` daily. To
+  opt out, set `server.check_updates = false` or supply
+  `LOGCHEF_SERVER__CHECK_UPDATES=false` at runtime.
+
+Read the [complete upstream v2.9.0 upgrade notes](https://github.com/mr-karan/logchef/blob/v2.9.0/CHANGELOG.md#upgrade-notes).
+The flake packages the server; CLI output and write commands depend on a
+separately installed compatible CLI release. After deployment, check login,
+account and token administration, collection roles, alert delivery, audit
+storage, source updates, OAuth connections, and AI configuration. A package
+build and a fresh-database VM test do not validate these changes against an
+existing database or custom integration.
+
 ## Restore
 
 First roll the NixOS configuration and its flake lock back to the version that
