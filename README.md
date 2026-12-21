@@ -4,7 +4,7 @@ A native Nix package and hardened NixOS service for
 [Logchef](https://github.com/mr-karan/logchef). It runs the upstream server
 directly; Docker, Podman, OCI images, and container runtimes are not involved.
 
-The flake pins Logchef **v2.8.2** and a NixOS 26.05 Nixpkgs revision. The build
+The flake pins Logchef **v2.9.0** and a NixOS 26.05 Nixpkgs revision. The build
 uses the upstream `bun.lock` to compile the Vite UI, embeds that UI in the Go
 server, and uses the upstream `go.sum` for Go dependencies. The source and both
 dependency trees have fixed hashes, so a build does not depend on a mutable
@@ -24,6 +24,10 @@ not undo database migrations.
 
 Before moving from v2.6.1 to v2.7.0, review the
 [v2.7.0 upgrade notes](./docs/02-operations/04-backup-and-upgrade.md#upgrading-from-v261-to-v270).
+Before moving from v2.8.2 to v2.8.3, review its
+[integration and permission changes](./docs/02-operations/04-backup-and-upgrade.md#upgrading-from-v282-to-v283).
+Before moving from v2.8.x to v2.9.0, review the
+[migrations and browser-session requirements](./docs/02-operations/04-backup-and-upgrade.md#upgrading-from-v28x-to-v290).
 Before moving from v2.7.0 to v2.8.x, review the
 [v2.8 upgrade notes](./docs/02-operations/04-backup-and-upgrade.md#upgrading-from-v270-to-v28x).
 The v2.8 upgrade requires downtime and a metadata backup; a rolling upgrade
