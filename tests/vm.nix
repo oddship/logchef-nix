@@ -57,15 +57,17 @@ pkgs.testers.runNixOSTest {
 
   testScript = ''
     import re
+    from urllib.parse import urljoin
 
     machine.start()
     machine.wait_for_unit("logchef.service")
     machine.wait_for_open_port(8125)
     machine.succeed("curl --fail --silent http://127.0.0.1:8125/ | grep -q '<div id=\"app\">'")
     html = machine.succeed("curl --fail --silent http://127.0.0.1:8125/")
-    script = re.search(r'<script[^>]+src="(/assets/[^"]+\.js)"', html)
+    script = re.search(r'<script[^>]+src="(\.?/assets/[^"]+\.js)"', html)
     assert script is not None, "Embedded frontend script not found"
-    machine.succeed(f"curl --fail --silent http://127.0.0.1:8125{script.group(1)} -o /tmp/logchef-ui.js")
+    script_url = urljoin("http://127.0.0.1:8125/", script.group(1))
+    machine.succeed(f"curl --fail --silent {script_url} -o /tmp/logchef-ui.js")
     machine.succeed("test -s /tmp/logchef-ui.js")
     machine.succeed("test -s /var/lib/private/logchef/logchef.db")
     machine.succeed("systemctl show logchef.service -p DynamicUser --value | grep -qx yes")
