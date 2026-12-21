@@ -11,13 +11,13 @@
 }:
 
 let
-  version = "2.8.2";
+  version = "2.9.0";
 
   src = fetchFromGitHub {
     owner = "mr-karan";
     repo = "logchef";
     tag = "v${version}";
-    hash = "sha256-uUqU2sELUoArRKCMUQRa/YrGVuizvocyANH8GR6OiT4=";
+    hash = "sha256-pXeDDBoKi4W9+jxui+yRua3DAodhS/V1WA4dS7J13qw=";
   };
 
   nodeModules = stdenvNoCC.mkDerivation {
@@ -62,7 +62,7 @@ let
       runHook postInstall
     '';
 
-    outputHash = "sha256-kk2IwC1qyQpHjqrfAL1LAkkEU+gypLKP2sSHUgDz1wI=";
+    outputHash = "sha256-TdqgCWhCT9HVQd2OSaDzdNJF4Cu/OLGCxl0mi4XtppM=";
     outputHashMode = "recursive";
   };
 in
@@ -70,7 +70,7 @@ buildGoModule (finalAttrs: {
   pname = "logchef";
   inherit src version;
 
-  vendorHash = "sha256-nwrcnr/nEYeg69UfoWli9oh26MTV1P8RXGfETfs1pB4=";
+  vendorHash = "sha256-Sf1P/3vuBLKV3qyban23XaDLedNOLOzqKr8rPS99I7c=";
 
   env.CGO_ENABLED = 0;
 
