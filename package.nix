@@ -5,6 +5,7 @@
   buildGoModule,
   bun,
   nodejs,
+  gitMinimal,
   fetchFromGitHub,
   writableTmpDirAsHomeHook,
 }:
@@ -99,10 +100,19 @@ buildGoModule (finalAttrs: {
     preBuild = "";
   };
 
+  nativeCheckInputs = [ gitMinimal ];
+
   doCheck = true;
 
   checkPhase = ''
     runHook preCheck
+
+    # GitHub source archives have no Git index. Track only the pinned archive's
+    # files so upstream repository hygiene tests cover source, not build output.
+    git init --quiet
+    git --work-tree="${src}" add --force .
+    # The temporary index has no release commit; version ldflags above own it.
+    export GOFLAGS="$GOFLAGS -buildvcs=false"
 
     # Vitest's jsdom workers require Node's EventTarget implementation.
     (cd frontend && node ./node_modules/vitest/vitest.mjs run)
